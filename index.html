@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RFN Editing Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                fontFamily: {
+                    heading: ['"Space Grotesk"', 'sans-serif'],
+                    body: ['"DM Sans"', 'sans-serif'],
+                }
+            }
+        }
+    }
+    </script>
+    <style>
+        :root {
+            --accent: #E8A838;
+            --accent-glow: rgba(232,168,56,0.12);
+        }
+        @keyframes float1 { 0%,100%{transform:translate(0,0)} 33%{transform:translate(-50px,35px)} 66%{transform:translate(25px,-25px)} }
+        @keyframes float2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(35px,-55px)} }
+        @keyframes slideIn { from{transform:translateX(110%);opacity:0} to{transform:translateX(0);opacity:1} }
+        @keyframes slideOut { to{transform:translateX(110%);opacity:0} }
+        @keyframes modalUp { from{transform:translateY(24px) scale(.97);opacity:0} to{transform:translateY(0) scale(1);opacity:1} }
+        @keyframes shakeX { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-8px)} 40%,80%{transform:translateX(8px)} }
+        @keyframes loginGlow {
+            0%,100% { box-shadow: 0 0 30px rgba(232,168,56,0.05), 0 0 60px rgba(232,168,56,0.02); }
+            50% { box-shadow: 0 0 40px rgba(232,168,56,0.1), 0 0 80px rgba(232,168,56,0.04); }
+        }
+        @keyframes avatarPop { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+
+        .upload-zone { border:2px dashed #2A2A32; transition:all .3s; }
+        .upload-zone:hover,.upload-zone.dragover { border-color:var(--accent); background:rgba(232,168,56,0.04); }
+        .status-pending   { background:rgba(251,191,36,.1);  color:#FBBF24; border:1px solid rgba(251,191,36,.18); }
+        .status-accepted  { background:rgba(96,165,250,.1);  color:#60A5FA; border:1px solid rgba(96,165,250,.18); }
+        .status-editing   { background:rgba(232,168,56,.1);  color:#E8A838; border:1px solid rgba(232,168,56,.18); }
+        .status-completed { background:rgba(52,211,153,.1);  color:#34D399; border:1px solid rgba(52,211,153,.18); }
+        .status-rejected  { background:rgba(248,113,113,.1); color:#F87171; border:1px solid rgba(248,113,113,.18); }
+        .role-btn.active { background:var(--accent); color:#0A0A0B; }
+        .role-btn:not(.active) { color:#6B6B78; }
+        .role-btn:not(.active):hover { color:#d0d0d8; }
+
+        input,textarea,select {
+            background:#111114; border:1px solid #2A2A32; border-radius:.75rem;
+            color:#F0F0F2; padding:.7rem 1rem; transition:border-color .2s,box-shadow .2s; width:100%;
+            font-family:'DM Sans',sans-serif; font-size:.9rem;
+        }
+        input:focus,textarea:focus,select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+        input::placeholder,textarea::placeholder { color:#44444F; }
+        textarea { resize:vertical; }
+
+        .card-hover { transition:transform .2s,box-shadow .2s,border-color .2s; }
+        .card-hover:hover { transform:translateY(-3px); box-shadow:0 12px 40px rgba(0,0,0,.35); border-color:rgba(232,168,56,.12); }
+
+        .btn-primary { background:var(--accent); color:#0A0A0B; font-weight:600; transition:all .2s; }
+        .btn-primary:hover { background:#F2B84E; transform:translateY(-1px); box-shadow:0 4px 20px rgba(232,168,56,.3); }
+        .btn-primary:active { transform:translateY(0); }
+        .btn-outline { border:1px solid #2A2A32; color:#d0d0d8; transition:all .2s; }
+        .btn-outline:hover { border-color:var(--accent); color:var(--accent); }
+
+        .toast-enter { animation:slideIn .4s cubic-bezier(.16,1,.3,1); }
+        .toast-exit  { animation:slideOut .3s ease forwards; }
+        .modal-anim  { animation:modalUp .3s cubic-bezier(.16,1,.3,1); }
+        .shake       { animation:shakeX .4s ease; }
+        .avatar-pop  { animation:avatarPop .3s cubic-bezier(.16,1,.3,1); }
+
+        .login-card { animation: loginGlow 4s ease-in-out infinite, modalUp .5s cubic-bezier(.16,1,.3,1); }
+
+        .google-btn {
+            background:#FFFFFF; color:#3C4043; font-family:'Roboto',sans-serif; font-weight:500;
+            transition:all .2s; box-shadow:0 2px 8px rgba(66,133,244,0.15);
+        }
+        .google-btn:hover { box-shadow:0 4px 20px rgba(66,133,244,0.25); transform:translateY(-1px); }
+        .google-btn:active { transform:translateY(0); box-shadow:0 1px 4px rgba(66,133,244,0.1); }
+
+        .google-popup { background:#FFFFFF; color:#202124; font-family:'Roboto',sans-serif; }
+        .google-popup input {
+            background:#FFFFFF; border:1px solid #DADCE0; border-radius:4px; color:#202124;
+            padding:12px 16px; font-size:14px; width:100%; font-family:'Roboto',sans-serif;
+        }
+        .google-popup input:focus { outline:none; border-color:#4285F4; box-shadow:0 0 0 2px rgba(66,133,244,0.15); }
+        .google-popup input::placeholder { color:#5F6368; }
+
+        .divider-line { flex:1; height:1px; background:#2A2A32; }
+
+        ::-webkit-scrollbar { width:5px; }
+        ::-webkit-scrollbar-track { background:transparent; }
+        ::-webkit-scrollbar-thumb { background:#2A2A32; border-radius:3px; }
+        ::-webkit-scrollbar-thumb:hover { background:#3A3A44; }
+
+        @media (prefers-reduced-motion:reduce) {
+            *,*::before,*::after { animation-duration:0.01ms!important; transition-duration:0.01ms!important; }
+        }
+    </style>
+</head>
+<body class="font-body bg-[#0A0A0B] text-[#F0F0F2] min-h-screen">
+
+    <!-- Ambient background blobs -->
+    <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
+        <div class="absolute w-[650px] h-[650px] rounded-full bg-[#E8A838]/[0.035] blur-[120px] -top-52 -right-24" style="animation:float1 22s ease-in-out infinite"></div>
+        <div class="absolute w-[500px] h-[500px] rounded-full bg-[#E8A838]/[0.025] blur-[100px] -bottom-36 -left-20" style="animation:float2 28s ease-in-out infinite"></div>
+        <div class="absolute w-[300px] h-[300px] rounded-full bg-[#34D399]/[0.02] blur-[80px] top-1/2 left-1/3" style="animation:float1 18s ease-in-out infinite reverse"></div>
+    </div>
+
+    <!-- Toasts -->
+    <div id="toasts" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm" role="alert" aria-live="polite"></div>
+
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-50 backdrop-blur-xl bg-[#0A0A0B]/80 border-b border-white/[0.04]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center">
+            <!-- Left: Brand -->
+            <div class="flex items-center gap-3 min-w-0 shrink-0">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-[#E8A838] to-[#C4842A] flex items-center justify-center shadow-lg shadow-[#E8A838]/10">
+                    <i class="fas fa-film text-[#0A0A0B] text-sm"></i>
+                </div>
+                <span class="font-heading font-bold text-lg sm:text-xl tracking-tight truncate">RFN Editing Hub</span>
+            </div>
+
+            <!-- Center: Role Switcher -->
+            <div class="flex-1 flex justify-center items-center mx-4">
+                <div class="flex items-center gap-1 bg-[#141418] rounded-xl p-1 border border-white/[0.04]">
+                    <button onclick="switchRole('user')" id="role-user" class="role-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all" aria-label="Switch to user view">
+                        <i class="fas fa-user mr-1.5 text-xs"></i>User
+                    </button>
+                    <button onclick="switchRole('admin')" id="role-admin" class="role-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all" aria-label="Switch to admin view">
+                        <i class="fas fa-shield-halved mr-1.5 text-xs"></i>Admin
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right: Profile & Logout -->
+            <div class="flex items-center gap-3 shrink-0">
+                <div id="user-status" class="hidden items-center gap-2.5">
+                    <div id="user-avatar" class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white avatar-pop"></div>
+                    <span id="user-display-name" class="text-sm font-medium text-[#b0b0ba] hidden md:inline"></span>
+                </div>
+                <div id="admin-status" class="hidden items-center gap-2 text-sm text-emerald-400">
+                    <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+                    <span class="font-medium hidden sm:inline">Admin.RFN</span>
+                </div>
+                <button id="logout-btn" onclick="doLogout()" class="hidden items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-red-400 hover:bg-red-500/10 transition border border-transparent hover:border-red-500/20" aria-label="Logout">
+                    <i class="fas fa-right-from-bracket text-xs"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main -->
+    <main id="app" class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-8"></main>
+
+    <!-- Google Sign-In Popup -->
+    <div id="google-popup-overlay" class="hidden fixed inset-0 z-[95] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div id="google-popup" class="google-popup rounded-2xl overflow-hidden w-full max-w-[420px] shadow-2xl modal-anim">
+            <div class="bg-[#4285F4] px-8 pt-8 pb-6">
+                <div class="flex items-center gap-2 mb-4">
+                    <svg width="48" height="48" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.001-.001 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
+                </div>
+                <h2 class="text-white text-xl font-medium">Sign in</h2>
+                <p class="text-blue-100 text-sm mt-1">to continue to RFN Editing Hub</p>
+            </div>
+            <div class="px-8 py-6">
+                <div id="google-step-1">
+                    <label class="block text-sm text-[#202124] mb-1.5 font-medium">Email</label>
+                    <input id="google-email" type="email" placeholder="your.email@gmail.com" autocomplete="email">
+                    <div id="google-email-error" class="hidden text-red-600 text-xs mt-1.5 ml-1"></div>
+                    <div class="text-xs text-[#5F6368] mt-3 leading-relaxed">Not your computer? Use Guest mode to sign in privately.</div>
+                    <div class="flex items-center justify-between mt-6">
+                        <button onclick="closeGooglePopup()" class="text-[#4285F4] text-sm font-medium hover:bg-blue-50 px-3 py-2 rounded transition">Cancel</button>
+                        <button onclick="googleNextStep()" class="bg-[#4285F4] text-white px-6 py-2.5 rounded-md text-sm font-medium hover:bg-[#3367D6] transition">Next</button>
+                    </div>
+                </div>
+                <div id="google-step-2" class="hidden">
+                    <div class="flex items-center gap-3 mb-5">
+                        <div id="google-avatar-preview" class="w-10 h-10 rounded-full bg-[#4285F4] flex items-center justify-center text-white font-bold text-lg"></div>
+                        <div>
+                            <p id="google-email-display" class="text-sm text-[#202124] font-medium"></p>
+                            <p class="text-xs text-[#5F6368]">Google Account</p>
+                        </div>
+                    </div>
+                    <label class="block text-sm text-[#202124] mb-1.5 font-medium">Your name</label>
+                    <input id="google-name" type="text" placeholder="Full name">
+                    <div id="google-name-error" class="hidden text-red-600 text-xs mt-1.5 ml-1"></div>
+                    <div class="flex items-center justify-between mt-6">
+                        <button onclick="googleBackStep()" class="text-[#4285F4] text-sm font-medium hover:bg-blue-50 px-3 py-2 rounded transition">Back</button>
+                        <button onclick="googleSignIn()" class="bg-[#4285F4] text-white px-6 py-2.5 rounded-md text-sm font-medium hover:bg-[#3367D6] transition">Sign In</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal-overlay" class="hidden fixed inset-0 z-[90] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+        <div id="modal-content" class="modal-anim bg-[#16161A] rounded-2xl border border-white/[0.06] max-w-2xl w-full max-h-[88vh] overflow-y-auto"></div>
+    </div>
+
+    <script>
+    /* ===== STATE ===== */
+    const S = {
+        role: 'user',
+        userTab: 'submit',
+        adminFilter: 'all',
+        adminAuth: false,
+        userAuth: false,
+        userProfile: null,
+        requests: [],
+        fileStore: {}
+    };
+
+    const ADMIN_ID = 'Admin.RFN';
+    const AVATAR_COLORS = ['#E8A838','#4285F4','#34D399','#F87171','#A78BFA','#FB923C','#2DD4BF','#F472B6','#8B5CF6','#06B6D4'];
+
+    /* ===== PERSISTENCE ===== */
+    function load() {
+        try {
+            const d = localStorage.getItem('rfn_editing_hub_data');
+            if (d) {
+                const parsed = JSON.parse(d);
+                S.requests = parsed.requests || [];
+                S.adminAuth = parsed.adminAuth || false;
+                S.userAuth = parsed.userAuth || false;
+                S.userProfile = parsed.userProfile || null;
+            }
+        } catch(e) {}
+    }
+    function save() {
+        localStorage.setItem('rfn_editing_hub_data', JSON.stringify({
+            requests: S.requests, adminAuth: S.adminAuth,
+            userAuth: S.userAuth, userProfile: S.userProfile
+        }));
+    }
+
+    /* ===== UTILS ===== */
+    function genId() { return 'req_' + Date.now() + '_' + Math.random().toString(36).substr(2,6); }
+    function fmtDate(iso) {
+        const d = new Date(iso);
+        return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) + ' at ' +
+               d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+    }
+    function fmtSize(b) {
+        if (b < 1024) return b + ' B';
+        if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+        return (b/1048576).toFixed(1) + ' MB';
+    }
+    function getInitial(name) { return (name||'U').charAt(0).toUpperCase(); }
+    function getAvatarColor(name) {
+        let hash = 0;
+        for (let i = 0; i < (name||'').length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+        return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+    }
+
+    const STATUS = {
+        pending:   { label:'Pending',   icon:'fa-clock',              cls:'status-pending' },
+        accepted:  { label:'Accepted',  icon:'fa-circle-check',       cls:'status-accepted' },
+        editing:   { label:'Editing',   icon:'fa-wand-magic-sparkles',cls:'status-editing' },
+        completed: { label:'Completed', icon:'fa-circle-check',       cls:'status-completed' },
+        rejected:  { label:'Rejected',  icon:'fa-circle-xmark',       cls:'status-rejected' }
+    };
+
+    function badge(st) {
+        const c = STATUS[st];
+        return `<span class="${c.cls} inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-wide"><i class="fas ${c.icon} text-[10px]"></i>${c.label}</span>`;
+    }
+
+    /* ===== TOAST ===== */
+    function toast(msg, type='info') {
+        const box = document.getElementById('toasts');
+        const colors = { success:'bg-emerald-500/10 border-emerald-500/20 text-emerald-400', error:'bg-red-500/10 border-red-500/20 text-red-400', info:'bg-sky-500/10 border-sky-500/20 text-sky-400', warning:'bg-amber-500/10 border-amber-500/20 text-amber-400' };
+        const icons = { success:'fa-check-circle', error:'fa-exclamation-circle', info:'fa-info-circle', warning:'fa-exclamation-triangle' };
+        const el = document.createElement('div');
+        el.className = `toast-enter ${colors[type]} border rounded-xl px-4 py-3 flex items-center gap-3 text-sm backdrop-blur-xl shadow-lg`;
+        el.innerHTML = `<i class="fas ${icons[type]} shrink-0"></i><span>${msg}</span>`;
+        box.appendChild(el);
+        setTimeout(() => { el.classList.replace('toast-enter','toast-exit'); setTimeout(()=>el.remove(),300); }, 3800);
+    }
+
+    /* ===== ROLE ===== */
+    function switchRole(r) { S.role = r; render(); }
+
+    /* ===== LOGOUT ===== */
+    function doLogout() {
+        if (S.role === 'admin') {
+            S.adminAuth = false;
+            S.role = 'user';
+            toast('Admin session ended','info');
+        } else {
+            S.userAuth = false;
+            S.userProfile = null;
+            toast('Signed out','info');
+        }
+        save(); render();
+    }
+
+    /* ===== ADMIN AUTH ===== */
+    function adminLogin() {
+        const input = document.getElementById('admin-id-input');
+        const val = input.value.trim();
+        const errorEl = document.getElementById('login-error');
+        const card = document.getElementById('login-card');
+
+        if (val === ADMIN_ID) {
+            S.adminAuth = true; save();
+            toast('Welcome back, Admin.RFN!', 'success'); render();
+        } else {
+            errorEl.classList.remove('hidden');
+            errorEl.textContent = 'Invalid Admin ID. Access denied.';
+            card.classList.add('shake');
+            setTimeout(() => card.classList.remove('shake'), 500);
+            input.style.borderColor = '#F87171';
+            input.style.boxShadow = '0 0 0 3px rgba(248,113,113,0.12)';
+            setTimeout(() => { input.style.borderColor = ''; input.style.boxShadow = ''; }, 2000);
+        }
+    }
+
+    /* ===== QUICK NAME SIGN-IN ===== */
+    function quickSignIn() {
+        const nameInput = document.getElementById('quick-name-input');
+        const name = nameInput.value.trim();
+        const errEl = document.getElementById('quick-name-error');
+
+        if (!name) {
+            errEl.textContent = 'Please enter your name to continue';
+            errEl.classList.remove('hidden');
+            nameInput.style.borderColor = '#F87171';
+            nameInput.style.boxShadow = '0 0 0 3px rgba(248,113,113,0.12)';
+            setTimeout(() => { nameInput.style.borderColor = ''; nameInput.style.boxShadow = ''; }, 2000);
+            return;
+        }
+        if (name.length < 2) {
+            errEl.textContent = 'Name must be at least 2 characters';
+            errEl.classList.remove('hidden');
+            return;
+        }
+        errEl.classList.add('hidden');
+
+        const initial = getInitial(name);
+        const color = getAvatarColor(name);
+        S.userAuth = true;
+        S.userProfile = { name, email: '', initial, color };
+        save();
+        toast(`Welcome, ${name}!`, 'success');
+        render();
+    }
+
+    /* ===== GOOGLE SIGN-IN ===== */
+    function openGooglePopup() {
+        const overlay = document.getElementById('google-popup-overlay');
+        overlay.classList.remove('hidden');
+        document.getElementById('google-step-1').classList.remove('hidden');
+        document.getElementById('google-step-2').classList.add('hidden');
+        document.getElementById('google-email').value = '';
+        document.getElementById('google-name').value = '';
+        document.getElementById('google-email-error').classList.add('hidden');
+        document.getElementById('google-name-error').classList.add('hidden');
+        overlay.onclick = e => { if (e.target === overlay) closeGooglePopup(); };
+        setTimeout(() => document.getElementById('google-email').focus(), 150);
+    }
+
+    function closeGooglePopup() {
+        document.getElementById('google-popup-overlay').classList.add('hidden');
+    }
+
+    function googleNextStep() {
+        const email = document.getElementById('google-email').value.trim();
+        const errEl = document.getElementById('google-email-error');
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!email) { errEl.textContent = 'Enter an email address'; errEl.classList.remove('hidden'); return; }
+        if (!emailRegex.test(email)) { errEl.textContent = 'Enter a valid email address'; errEl.classList.remove('hidden'); return; }
+        errEl.classList.add('hidden');
+
+        const initial = getInitial(email);
+        const color = getAvatarColor(email);
+        document.getElementById('google-avatar-preview').textContent = initial;
+        document.getElementById('google-avatar-preview').style.background = color;
+        document.getElementById('google-email-display').textContent = email;
+
+        const prefix = email.split('@')[0];
+        const nameGuess = prefix.replace(/[._-]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+        document.getElementById('google-name').value = nameGuess;
+
+        document.getElementById('google-step-1').classList.add('hidden');
+        document.getElementById('google-step-2').classList.remove('hidden');
+        setTimeout(() => document.getElementById('google-name').focus(), 100);
+    }
+
+    function googleBackStep() {
+        document.getElementById('google-step-2').classList.add('hidden');
+        document.getElementById('google-step-1').classList.remove('hidden');
+        document.getElementById('google-email').focus();
+    }
+
+    function googleSignIn() {
+        const email = document.getElementById('google-email').value.trim();
+        const name = document.getElementById('google-name').value.trim();
+        const errEl = document.getElementById('google-name-error');
+
+        if (!name) { errEl.textContent = 'Please enter your name'; errEl.classList.remove('hidden'); return; }
+        errEl.classList.add('hidden');
+
+        const initial = getInitial(name);
+        const color = getAvatarColor(name);
+        S.userAuth = true;
+        S.userProfile = { name, email, initial, color };
+        save();
+        closeGooglePopup();
+        toast(`Welcome, ${name}!`, 'success');
+        render();
+    }
+
+    /* ===== MODAL ===== */
+    function openModal(html) {
+        const o = document.getElementById('modal-overlay');
+        const c = document.getElementById('modal-content');
+        c.innerHTML = html; c.className = 'modal-anim bg-[#16161A] rounded-2xl border border-white/[0.06] max-w-2xl w-full max-h-[88vh] overflow-y-auto';
+        o.classList.remove('hidden');
+        o.onclick = e => { if (e.target === o) closeModal(); };
+        document.addEventListener('keydown', escClose);
+    }
+    function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); document.removeEventListener('keydown', escClose); }
+    function escClose(e) { if (e.key === 'Escape') { closeModal(); closeGooglePopup(); } }
+
+    /* ===== STATUS TIMELINE ===== */
+    function timeline(current) {
+        const steps = ['pending','accepted','editing','completed'];
+        const rejected = current === 'rejected';
+        const idx = rejected ? 0 : steps.indexOf(current);
+        if (rejected) {
+            return `<div class="flex items-center gap-3 flex-wrap">
+                <div class="flex items-center gap-2"><div class="w-7 h-7 rounded-full bg-amber-500/20 flex items-center justify-center"><i class="fas fa-clock text-amber-400 text-xs"></i></div><span class="text-xs font-medium text-amber-400">Pending</span></div>
+                <i class="fas fa-arrow-right text-[#2A2A32] text-xs"></i>
+                <div class="flex items-center gap-2"><div class="w-7 h-7 rounded-full bg-red-500/20 flex items-center justify-center"><i class="fas fa-circle-xmark text-red-400 text-xs"></i></div><span class="text-xs font-medium text-red-400">Rejected</span></div>
+            </div>`;
+        }
+        return `<div class="flex items-center gap-2 flex-wrap">` + steps.map((s,i) => {
+            const done = i < idx, active = i === idx;
+            const col = done ? 'emerald' : active ? 'amber' : 'gray';
+            const ic = done ? 'fa-check' : STATUS[s].icon;
+            return (i > 0 ? `<i class="fas fa-arrow-right text-[#2A2A32] text-xs mx-1"></i>` : '') +
+                `<div class="flex items-center gap-1.5"><div class="w-7 h-7 rounded-full bg-${col}-500/20 flex items-center justify-center"><i class="fas ${ic} text-${col}-400 text-xs"></i></div><span class="text-xs font-medium text-${col}-400">${STATUS[s].label}</span></div>`;
+        }).join('') + `</div>`;
+    }
+
+    /* ===== RENDER ===== */
+    function render() {
+        document.getElementById('role-user').classList.toggle('active', S.role==='user');
+        document.getElementById('role-admin').classList.toggle('active', S.role==='admin');
+
+        const userStatus = document.getElementById('user-status');
+        const userAvatar = document.getElementById('user-avatar');
+        const userDisplayName = document.getElementById('user-display-name');
+        if (S.role === 'user' && S.userAuth && S.userProfile) {
+            userStatus.classList.remove('hidden'); userStatus.classList.add('flex');
+            userAvatar.textContent = S.userProfile.initial;
+            userAvatar.style.background = S.userProfile.color;
+            userDisplayName.textContent = S.userProfile.name;
+        } else {
+            userStatus.classList.add('hidden'); userStatus.classList.remove('flex');
+        }
+
+        const adminStatus = document.getElementById('admin-status');
+        const logoutBtn = document.getElementById('logout-btn');
+        const isLoggedIn = (S.role === 'admin' && S.adminAuth) || (S.role === 'user' && S.userAuth);
+
+        if (S.role === 'admin' && S.adminAuth) {
+            adminStatus.classList.remove('hidden'); adminStatus.classList.add('flex');
+        } else {
+            adminStatus.classList.add('hidden'); adminStatus.classList.remove('flex');
+        }
+        logoutBtn.classList.toggle('hidden', !isLoggedIn);
+        logoutBtn.classList.toggle('flex', isLoggedIn);
+
+        const app = document.getElementById('app');
+        if (S.role === 'user') {
+            S.userAuth ? renderUser(app) : renderUserLogin(app);
+        } else {
+            S.adminAuth ? renderAdmin(app) : renderAdminLogin(app);
+        }
+    }
+
+    /* ---------- USER LOGIN SCREEN ---------- */
+    function renderUserLogin(app) {
+        app.innerHTML = `
+        <div class="min-h-[70vh] flex items-center justify-center">
+            <div class="w-full max-w-md">
+                <div class="login-card bg-[#141418] rounded-3xl border border-white/[0.06] p-8 sm:p-10 relative overflow-hidden mb-6">
+                    <div class="absolute top-0 right-0 w-40 h-40 bg-gradient-to-bl from-[#E8A838]/[0.06] to-transparent rounded-bl-full"></div>
+                    <div class="absolute bottom-0 left-0 w-28 h-28 bg-gradient-to-tr from-[#4285F4]/[0.04] to-transparent rounded-tr-full"></div>
+                    <div class="relative">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#E8A838] to-[#C4842A] flex items-center justify-center mx-auto mb-6 shadow-lg shadow-[#E8A838]/15">
+                            <i class="fas fa-scissors text-[#0A0A0B] text-2xl"></i>
+                        </div>
+                        <h2 class="font-heading text-2xl sm:text-3xl font-bold text-center mb-2">Welcome to RFN Editing Hub</h2>
+                        <p class="text-[#6B6B78] text-center text-sm mb-8">Sign in to submit editing requests and track your projects</p>
+
+                        <button onclick="openGooglePopup()" class="google-btn w-full flex items-center justify-center gap-3 py-3.5 px-6 rounded-xl text-base mb-6">
+                            <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+                            <span>Sign in with Google</span>
+                        </button>
+
+                        <div class="flex items-center gap-4 mb-6">
+                            <div class="divider-line"></div>
+                            <span class="text-[#44444F] text-xs font-medium uppercase tracking-widest shrink-0">or</span>
+                            <div class="divider-line"></div>
+                        </div>
+
+                        <form onsubmit="event.preventDefault();quickSignIn()" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-[#b0b0ba] mb-2" for="quick-name-input">
+                                    <i class="fas fa-user mr-1.5 text-[#E8A838] text-xs"></i>Enter your name
+                                </label>
+                                <input id="quick-name-input" type="text" placeholder="Your full name" autocomplete="name" required class="!py-3 !text-center !text-base">
+                                <div id="quick-name-error" class="hidden text-red-400 text-xs mt-1.5 ml-1"></div>
+                            </div>
+                            <button type="submit" class="btn-primary w-full py-3.5 rounded-xl text-base">
+                                <i class="fas fa-arrow-right mr-2"></i>Continue
+                            </button>
+                        </form>
+
+                        <div class="mt-8 pt-6 border-t border-white/[0.04]">
+                            <p class="text-[#44444F] text-xs text-center leading-relaxed">By signing in, you agree to RFN Editing Hub's terms of service and privacy policy.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="bg-[#141418]/60 rounded-xl border border-white/[0.03] p-4 text-center">
+                        <div class="w-9 h-9 rounded-lg bg-[#E8A838]/[0.08] flex items-center justify-center mx-auto mb-2"><i class="fas fa-cloud-upload text-[#E8A838] text-sm"></i></div>
+                        <p class="text-xs text-[#8A8A96]">Upload Clips</p>
+                    </div>
+                    <div class="bg-[#141418]/60 rounded-xl border border-white/[0.03] p-4 text-center">
+                        <div class="w-9 h-9 rounded-lg bg-emerald-500/[0.08] flex items-center justify-center mx-auto mb-2"><i class="fas fa-signal text-emerald-400 text-sm"></i></div>
+                        <p class="text-xs text-[#8A8A96]">Track Status</p>
+                    </div>
+                    <div class="bg-[#141418]/60 rounded-xl border border-white/[0.03] p-4 text-center">
+                        <div class="w-9 h-9 rounded-lg bg-sky-500/[0.08] flex items-center justify-center mx-auto mb-2"><i class="fas fa-download text-sky-400 text-sm"></i></div>
+                        <p class="text-xs text-[#8A8A96]">Download Edits</p>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+        setTimeout(() => { const inp = document.getElementById('quick-name-input'); if (inp) inp.focus(); }, 100);
+    }
+
+    /* ---------- ADMIN LOGIN SCREEN ---------- */
+    function renderAdminLogin(app) {
+        app.innerHTML = `
+        <div class="min-h-[70vh] flex items-center justify-center">
+            <div id="login-card" class="login-card w-full max-w-md bg-[#141418] rounded-3xl border border-white/[0.06] p-8 sm:p-10 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-[#E8A838]/[0.06] to-transparent rounded-bl-full"></div>
+                <div class="absolute bottom-0 left-0 w-24 h-24 bg-gradient-to-tr from-[#E8A838]/[0.04] to-transparent rounded-tr-full"></div>
+                <div class="relative">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#E8A838] to-[#C4842A] flex items-center justify-center mx-auto mb-6 shadow-lg shadow-[#E8A838]/15">
+                        <i class="fas fa-shield-halved text-[#0A0A0B] text-2xl"></i>
+                    </div>
+                    <h2 class="font-heading text-2xl sm:text-3xl font-bold text-center mb-2">Admin Access</h2>
+                    <p class="text-[#6B6B78] text-center text-sm mb-8">Enter your Admin ID to access the dashboard</p>
+                    <form onsubmit="event.preventDefault();adminLogin()" class="space-y-5">
+                        <div>
+                            <label class="block text-sm font-medium text-[#b0b0ba] mb-2" for="admin-id-input">
+                                <i class="fas fa-id-badge mr-1.5 text-[#E8A838] text-xs"></i>Admin ID
+                            </label>
+                            <input id="admin-id-input" type="text" placeholder="Enter your admin identifier" autocomplete="off" required class="text-center text-base tracking-wider font-medium !py-3.5">
+                        </div>
+                        <div id="login-error" class="hidden p-3 rounded-xl bg-red-500/[0.06] border border-red-500/10 text-red-400 text-sm text-center"></div>
+                        <button type="submit" class="btn-primary w-full py-3.5 rounded-xl text-base"><i class="fas fa-right-to-bracket mr-2"></i>Sign In</button>
+                    </form>
+                    <div class="mt-8 pt-6 border-t border-white/[0.04] text-center">
+                        <p class="text-[#44444F] text-xs">Unauthorized access is prohibited</p>
+                        <button onclick="switchRole('user')" class="mt-3 text-sm text-[#6B6B78] hover:text-[#E8A838] transition"><i class="fas fa-arrow-left mr-1.5 text-xs"></i>Back to User View</button>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+        setTimeout(() => { const inp = document.getElementById('admin-id-input'); if (inp) inp.focus(); }, 100);
+    }
+
+    /* ---------- USER VIEW ---------- */
+    function renderUser(app) {
+        const pendingCount = S.requests.filter(r=>r.status==='pending'||r.status==='accepted'||r.status==='editing').length;
+        const tabBtn = (id,icon,label) => `<button onclick="S.userTab='${id}';render()" class="px-5 py-2 rounded-lg text-sm font-medium transition-all ${S.userTab===id?'bg-[#E8A838] text-[#0A0A0B]':'text-[#6B6B78] hover:text-[#d0d0d8]'}"><i class="fas ${icon} mr-2"></i>${label}${id==='requests'&&pendingCount?` <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-[#E8A838]/20 text-[#E8A838]">${pendingCount}</span>`:''}</button>`;
+
+        const welcome = S.userProfile ? `<div class="mb-8 flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl flex items-center justify-center text-xl font-bold text-white avatar-pop" style="background:${S.userProfile.color}">${S.userProfile.initial}</div>
+            <div><p class="text-[#6B6B78] text-sm">Welcome back,</p><h2 class="font-heading text-xl font-bold">${esc(S.userProfile.name)}</h2></div>
+        </div>` : '';
+
+        app.innerHTML = `${welcome}<div class="flex gap-1 bg-[#141418] rounded-xl p-1 border border-white/[0.04] mb-8 w-fit">${tabBtn('submit','fa-plus','Submit Request')}${tabBtn('requests','fa-folder-open','My Requests')}</div>` +
+            (S.userTab==='submit' ? userSubmitForm() : userRequestsList());
+        if (S.userTab === 'submit') setupUpload();
+    }
+
+    function userSubmitForm() {
+        return `<div class="max-w-3xl">
+            <h2 class="font-heading text-3xl sm:text-4xl font-bold mb-2">Submit Editing Request</h2>
+            <p class="text-[#6B6B78] mb-8 text-lg">Upload your clip and tell us how you want it edited. We handle the rest.</p>
+            <form id="submit-form" onsubmit="handleSubmit(event)" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-[#b0b0ba] mb-2">Video Clip <span class="text-[#E8A838]">*</span></label>
+                    <div id="upload-zone" class="upload-zone rounded-2xl p-8 text-center cursor-pointer" onclick="document.getElementById('video-input').click()">
+                        <div id="upload-placeholder">
+                            <div class="w-16 h-16 rounded-2xl bg-[#E8A838]/[0.08] flex items-center justify-center mx-auto mb-4"><i class="fas fa-cloud-arrow-up text-[#E8A838] text-2xl"></i></div>
+                            <p class="text-[#F0F0F2] font-medium mb-1">Drop your video here or click to browse</p>
+                            <p class="text-[#6B6B78] text-sm">MP4, MOV, AVI — up to 500 MB</p>
+                        </div>
+                        <div id="upload-preview" class="hidden">
+                            <i class="fas fa-file-video text-[#E8A838] text-3xl mb-3"></i>
+                            <p id="upload-fname" class="text-[#F0F0F2] font-medium"></p>
+                            <p id="upload-fsize" class="text-[#6B6B78] text-sm mb-2"></p>
+                            <button type="button" onclick="event.stopPropagation();clearUpload()" class="text-red-400 text-sm hover:text-red-300"><i class="fas fa-trash-can mr-1"></i>Remove</button>
+                        </div>
+                    </div>
+                    <input type="file" id="video-input" name="video" accept="video/*" class="hidden" onchange="handleFileSelect(this)">
+                </div>
+                <div><label class="block text-sm font-medium text-[#b0b0ba] mb-2">Project Title <span class="text-[#E8A838]">*</span></label><input type="text" name="title" placeholder="e.g., Travel Vlog Montage, Wedding Highlight Reel" required></div>
+                <div><label class="block text-sm font-medium text-[#b0b0ba] mb-2">Editing Instructions <span class="text-[#E8A838]">*</span></label><textarea name="instructions" rows="4" placeholder="Describe the editing style, cuts, transitions, pacing, and specific effects you want..." required></textarea></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div><label class="block text-sm font-medium text-[#b0b0ba] mb-2">Reference Videos <span class="text-[#6B6B78] font-normal text-xs">(optional)</span></label><textarea name="references" rows="3" placeholder="Paste YouTube, Vimeo, or Instagram links that match the style you want..."></textarea></div>
+                    <div><label class="block text-sm font-medium text-[#b0b0ba] mb-2">Music Preferences <span class="text-[#6B6B78] font-normal text-xs">(optional)</span></label><textarea name="music" rows="3" placeholder="Genre, mood, specific songs, or links to tracks..."></textarea></div>
+                </div>
+                <div><label class="block text-sm font-medium text-[#b0b0ba] mb-2">Captions & Text Overlays <span class="text-[#6B6B78] font-normal text-xs">(optional)</span></label><textarea name="captions" rows="3" placeholder="List text, titles, subtitles, or captions with timestamps if possible..."></textarea></div>
+                <div><label class="block text-sm font-medium text-[#b0b0ba] mb-2">Additional Details <span class="text-[#6B6B78] font-normal text-xs">(optional)</span></label><textarea name="other" rows="3" placeholder="Color grading, aspect ratio, export format, deadline, or anything else..."></textarea></div>
+                <button type="submit" class="btn-primary w-full py-3.5 rounded-xl text-base"><i class="fas fa-paper-plane mr-2"></i>Submit Request</button>
+            </form>
+        </div>`;
+    }
+
+    function userRequestsList() {
+        if (!S.requests.length) return `<div class="text-center py-20"><div class="w-20 h-20 rounded-2xl bg-[#1A1A1F] flex items-center justify-center mx-auto mb-5"><i class="fas fa-inbox text-[#2A2A32] text-3xl"></i></div><h3 class="font-heading text-xl font-semibold mb-2 text-[#6B6B78]">No requests yet</h3><p class="text-[#44444F]">Submit your first editing request to get started.</p></div>`;
+        return `<div class="space-y-4">${S.requests.map(r => userReqCard(r)).join('')}</div>`;
+    }
+
+    function userReqCard(r) {
+        const canDownload = r.status === 'completed' && S.fileStore[r.id]?.edited;
+        return `<div class="card-hover bg-[#141418] rounded-2xl border border-white/[0.04] p-5 cursor-pointer" onclick="openDetail('${r.id}','user')">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-[#E8A838]/[0.08] flex items-center justify-center shrink-0"><i class="fas fa-file-video text-[#E8A838] text-sm"></i></div>
+                    <div class="min-w-0"><h3 class="font-heading font-semibold truncate">${esc(r.title)}</h3><p class="text-xs text-[#6B6B78]">${fmtDate(r.createdAt)} &middot; ${fmtSize(r.videoSize)}</p></div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">${badge(r.status)}${canDownload?`<a href="${S.fileStore[r.id].edited}" download="${r.editedVideoName||'edited-video.mp4'}" onclick="event.stopPropagation()" class="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 hover:bg-emerald-500/20 transition" title="Download"><i class="fas fa-download text-sm"></i></a>`:''}</div>
+            </div>
+            <p class="text-sm text-[#8A8A96] line-clamp-2">${esc(r.instructions)}</p>
+            ${r.status==='rejected'&&r.rejectionReason?`<div class="mt-3 p-3 rounded-xl bg-red-500/[0.06] border border-red-500/10"><p class="text-xs text-red-400 font-medium mb-1"><i class="fas fa-circle-xmark mr-1"></i>Declined</p><p class="text-sm text-red-300/80">${esc(r.rejectionReason)}</p></div>`:''}
+            ${r.adminNotes&&r.adminNotes.length?`<div class="mt-3 p-3 rounded-xl bg-[#E8A838]/[0.04] border border-[#E8A838]/10"><p class="text-xs text-[#E8A838] font-medium mb-1"><i class="fas fa-comment-dots mr-1"></i>Message from editor</p><p class="text-sm text-[#b0b0ba]">${esc(r.adminNotes[r.adminNotes.length-1].message)}</p></div>`:''}
+        </div>`;
+    }
+
+    /* ---------- ADMIN VIEW ---------- */
+    function renderAdmin(app) {
+        const counts = { all:S.requests.length, pending:0, accepted:0, editing:0, completed:0, rejected:0 };
+        S.requests.forEach(r => counts[r.status]++);
+        const filtered = S.adminFilter==='all' ? S.requests : S.requests.filter(r=>r.status===S.adminFilter);
+
+        const statCard = (key,icon,color) => {
+            const isActive = S.adminFilter===key;
+            return `<div class="card-hover bg-[#141418] rounded-2xl border ${isActive?'border-'+color+'-500/30':'border-white/[0.04]'} p-4 cursor-pointer" onclick="S.adminFilter='${key}';render()">
+                <div class="flex items-center justify-between mb-2"><div class="w-9 h-9 rounded-xl bg-${color}-500/10 flex items-center justify-center"><i class="fas ${icon} text-${color}-400 text-sm"></i></div><span class="text-2xl font-heading font-bold">${counts[key]}</span></div>
+                <p class="text-xs text-[#6B6B78] font-medium uppercase tracking-wider">${STATUS[key]?STATUS[key].label:key==='all'?'All Requests':''}</p>
+            </div>`;
+        };
+
+        app.innerHTML = `
+        <div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div><h2 class="font-heading text-3xl font-bold mb-1">Admin Dashboard</h2><p class="text-[#6B6B78]">Review, manage, and deliver editing requests.</p></div>
+            <div class="flex items-center gap-2 text-sm text-emerald-400 bg-emerald-500/[0.06] px-4 py-2 rounded-xl border border-emerald-500/10">
+                <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+                <span class="font-medium">Signed in as Admin.RFN</span>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">${statCard('all','fa-layer-group','slate')}${statCard('pending','fa-clock','amber')}${statCard('accepted','fa-circle-check','blue')}${statCard('editing','fa-wand-magic-sparkles','yellow')}${statCard('completed','fa-circle-check','emerald')}${statCard('rejected','fa-circle-xmark','red')}</div>
+        <div class="mb-6 flex items-center justify-between"><h3 class="font-heading font-semibold text-lg">${filtered.length} ${S.adminFilter==='all'?'total':STATUS[S.adminFilter].label.toLowerCase()} request${filtered.length!==1?'s':''}</h3></div>
+        ${filtered.length ? `<div class="space-y-4">${filtered.map(r=>adminReqCard(r)).join('')}</div>` : `<div class="text-center py-16"><div class="w-16 h-16 rounded-2xl bg-[#1A1A1F] flex items-center justify-center mx-auto mb-4"><i class="fas fa-check-double text-[#2A2A32] text-2xl"></i></div><p class="text-[#6B6B78]">No ${S.adminFilter==='all'?'':STATUS[S.adminFilter].label.toLowerCase()+' '}requests right now.</p></div>`}`;
+    }
+
+    function adminReqCard(r) {
+        const actions = {
+            pending:  `<button onclick="event.stopPropagation();acceptReq('${r.id}')" class="btn-primary px-4 py-2 rounded-lg text-sm"><i class="fas fa-check mr-1.5"></i>Accept</button><button onclick="event.stopPropagation();openReject('${r.id}')" class="btn-outline px-4 py-2 rounded-lg text-sm"><i class="fas fa-xmark mr-1.5"></i>Reject</button>`,
+            accepted: `<button onclick="event.stopPropagation();startEditing('${r.id}')" class="btn-primary px-4 py-2 rounded-lg text-sm"><i class="fas fa-wand-magic-sparkles mr-1.5"></i>Start Editing</button><button onclick="event.stopPropagation();openReject('${r.id}')" class="btn-outline px-4 py-2 rounded-lg text-sm"><i class="fas fa-xmark mr-1.5"></i>Reject</button>`,
+            editing:  `<button onclick="event.stopPropagation();openUploadEdited('${r.id}')" class="btn-primary px-4 py-2 rounded-lg text-sm"><i class="fas fa-upload mr-1.5"></i>Upload Edited Video</button><button onclick="event.stopPropagation();openReject('${r.id}')" class="btn-outline px-4 py-2 rounded-lg text-sm"><i class="fas fa-xmark mr-1.5"></i>Reject</button>`,
+            completed:`<span class="text-emerald-400 text-sm font-medium"><i class="fas fa-check-circle mr-1.5"></i>Delivered</span>`,
+            rejected: `<span class="text-red-400 text-sm font-medium"><i class="fas fa-circle-xmark mr-1.5"></i>Declined</span>`
+        };
+        const submittedBy = r.submittedByName ? `<span class="text-xs text-[#6B6B78] ml-1">&middot; by <span class="text-[#b0b0ba]">${esc(r.submittedByName)}</span></span>` : '';
+        return `<div class="card-hover bg-[#141418] rounded-2xl border border-white/[0.04] p-5 cursor-pointer" onclick="openDetail('${r.id}','admin')">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-[#E8A838]/[0.08] flex items-center justify-center shrink-0"><i class="fas fa-file-video text-[#E8A838] text-sm"></i></div>
+                    <div class="min-w-0"><h3 class="font-heading font-semibold truncate">${esc(r.title)}</h3><p class="text-xs text-[#6B6B78]">${fmtDate(r.createdAt)} &middot; ${fmtSize(r.videoSize)}${submittedBy}</p></div>
+                </div>
+                ${badge(r.status)}
+            </div>
+            <p class="text-sm text-[#8A8A96] line-clamp-2 mb-4">${esc(r.instructions)}</p>
+            <div class="flex items-center gap-3 flex-wrap">${actions[r.status]}</div>
+        </div>`;
+    }
+
+    /* ===== DETAIL MODAL ===== */
+    function openDetail(id, view) {
+        const r = S.requests.find(x=>x.id===id);
+        if (!r) return;
+        const fs = S.fileStore[r.id];
+        const vidUrl = fs?.original;
+        const editedUrl = fs?.edited;
+
+        const field = (label,val) => val ? `<div class="mb-4"><p class="text-xs text-[#6B6B78] font-medium uppercase tracking-wider mb-1">${label}</p><p class="text-sm text-[#c8c8d0] whitespace-pre-wrap">${esc(val)}</p></div>` : '';
+
+        const submitterInfo = view === 'admin' && r.submittedByName ? `<div class="mb-4 flex items-center gap-3"><div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white" style="background:${getAvatarColor(r.submittedByName)}">${getInitial(r.submittedByName)}</div><div><p class="text-xs text-[#6B6B78]">Submitted by</p><p class="text-sm font-medium">${esc(r.submittedByName)}${r.submittedBy?` <span class="text-[#6B6B78] font-normal">&lt;${esc(r.submittedBy)}&gt;</span>`:''}</p></div></div>` : '';
+
+        let actionsHtml = '';
+        if (view === 'admin') {
+            const a = {
+                pending:  `<div class="flex gap-3 flex-wrap"><button onclick="acceptReq('${r.id}');closeModal()" class="btn-primary px-5 py-2.5 rounded-xl text-sm"><i class="fas fa-check mr-2"></i>Accept Request</button><button onclick="closeModal();openReject('${r.id}')" class="btn-outline px-5 py-2.5 rounded-xl text-sm"><i class="fas fa-xmark mr-2"></i>Reject</button></div>`,
+                accepted: `<div class="flex gap-3 flex-wrap"><button onclick="startEditing('${r.id}');closeModal()" class="btn-primary px-5 py-2.5 rounded-xl text-sm"><i class="fas fa-wand-magic-sparkles mr-2"></i>Start Editing</button><button onclick="closeModal();openReject('${r.id}')" class="btn-outline px-5 py-2.5 rounded-xl text-sm"><i class="fas fa-xmark mr-2"></i>Reject</button></div>`,
+                editing:  `<div class="flex gap-3 flex-wrap"><button onclick="closeModal();openUploadEdited('${r.id}')" class="btn-primary px-5 py-2.5 rounded-xl text-sm"><i class="fas fa-upload mr-2"></i>Upload Edited Video</button><button onclick="closeModal();openReject('${r.id}')" class="btn-outline px-5 py-2.5 rounded-xl text-sm"><i class="fas fa-xmark mr-2"></i>Reject</button></div>`,
+                completed:`<p class="text-emerald-400 text-sm font-medium"><i class="fas fa-check-circle mr-2"></i>Project delivered to customer</p>`,
+                rejected: `<p class="text-red-400 text-sm font-medium"><i class="fas fa-circle-xmark mr-2"></i>This request was declined</p>`
+            };
+            actionsHtml = a[r.status];
+            actionsHtml += `<div class="mt-6 pt-5 border-t border-white/[0.04]">
+                <p class="text-xs text-[#6B6B78] font-medium uppercase tracking-wider mb-2"><i class="fas fa-comment-dots mr-1"></i>Send Note to Customer</p>
+                <div class="flex gap-2"><input id="admin-note-input" type="text" placeholder="Type a message or question for the customer..." class="flex-1"><button onclick="addNote('${r.id}')" class="btn-primary px-4 py-2 rounded-lg text-sm shrink-0">Send</button></div>
+                ${r.adminNotes&&r.adminNotes.length?`<div class="mt-3 space-y-2">${r.adminNotes.map(n=>`<div class="p-2.5 rounded-lg bg-[#E8A838]/[0.04] border border-[#E8A838]/10"><p class="text-sm text-[#c8c8d0]">${esc(n.message)}</p><p class="text-[10px] text-[#6B6B78] mt-1">${fmtDate(n.date)}</p></div>`).join('')}</div>`:''}
+            </div>`;
+        } else {
+            if (r.status === 'completed' && editedUrl) {
+                actionsHtml = `<a href="${editedUrl}" download="${r.editedVideoName||'edited-video.mp4'}" class="btn-primary px-5 py-2.5 rounded-xl text-sm inline-flex items-center gap-2"><i class="fas fa-download"></i>Download Edited Video</a>`;
+            } else if (r.status === 'rejected') {
+                actionsHtml = `<p class="text-red-400 text-sm"><i class="fas fa-circle-xmark mr-2"></i>Your request was declined. ${r.rejectionReason ? 'Reason: '+esc(r.rejectionReason) : ''}</p>`;
+            } else {
+                actionsHtml = `<p class="text-[#6B6B78] text-sm">Your request is being processed. We'll notify you when it's ready.</p>`;
+            }
+            if (r.adminNotes && r.adminNotes.length) {
+                actionsHtml += `<div class="mt-5 pt-4 border-t border-white/[0.04]"><p class="text-xs text-[#E8A838] font-medium uppercase tracking-wider mb-2"><i class="fas fa-comment-dots mr-1"></i>Messages from your editor</p><div class="space-y-2">${r.adminNotes.map(n=>`<div class="p-2.5 rounded-lg bg-[#E8A838]/[0.04] border border-[#E8A838]/10"><p class="text-sm text-[#c8c8d0]">${esc(n.message)}</p><p class="text-[10px] text-[#6B6B78] mt-1">${fmtDate(n.date)}</p></div>`).join('')}</div></div>`;
+            }
+        }
+
+        openModal(`
+        <div class="p-6 sm:p-8">
+            <div class="flex items-start justify-between mb-6">
+                <div><h2 class="font-heading text-2xl font-bold mb-1">${esc(r.title)}</h2><p class="text-sm text-[#6B6B78]">Submitted ${fmtDate(r.createdAt)}</p></div>
+                <button onclick="closeModal()" class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-[#6B6B78] hover:text-[#F0F0F2] transition" aria-label="Close"><i class="fas fa-xmark"></i></button>
+            </div>
+            <div class="mb-6 p-4 rounded-xl bg-[#111114] border border-white/[0.04]">${timeline(r.status)}</div>
+            ${submitterInfo}
+            ${vidUrl?`<div class="mb-6"><video src="${vidUrl}" controls class="w-full rounded-xl bg-black" style="max-height:320px"></video><p class="text-xs text-[#6B6B78] mt-2">${esc(r.videoName)} &middot; ${fmtSize(r.videoSize)}</p></div>`:`<div class="mb-6 p-4 rounded-xl bg-[#111114] border border-white/[0.04] flex items-center gap-3"><i class="fas fa-file-video text-[#6B6B78]"></i><div><p class="text-sm">${esc(r.videoName)}</p><p class="text-xs text-[#6B6B78]">${fmtSize(r.videoSize)} — preview unavailable (refresh page)</p></div></div>`}
+            ${editedUrl&&r.status==='completed'?`<div class="mb-6 p-4 rounded-xl bg-emerald-500/[0.04] border border-emerald-500/10"><p class="text-xs text-emerald-400 font-medium mb-2"><i class="fas fa-check-circle mr-1"></i>Edited Video</p><video src="${editedUrl}" controls class="w-full rounded-xl bg-black" style="max-height:280px"></video></div>`:''}
+            ${r.status==='rejected'&&r.rejectionReason?`<div class="mb-6 p-4 rounded-xl bg-red-500/[0.05] border border-red-500/10"><p class="text-xs text-red-400 font-medium mb-1"><i class="fas fa-circle-xmark mr-1"></i>Rejection Reason</p><p class="text-sm text-red-300/80">${esc(r.rejectionReason)}</p></div>`:''}
+            <div class="mb-6 space-y-0">
+                ${field('Editing Instructions',r.instructions)}
+                ${field('Reference Videos',r.references)}
+                ${field('Music Preferences',r.music)}
+                ${field('Captions & Text Overlays',r.captions)}
+                ${field('Additional Details',r.other)}
+            </div>
+            <div class="pt-5 border-t border-white/[0.04]">${actionsHtml}</div>
+        </div>`);
+    }
+
+    /* ===== REJECT MODAL ===== */
+    function openReject(id) {
+        openModal(`
+        <div class="p-6 sm:p-8">
+            <div class="flex items-center gap-3 mb-6"><div class="w-12 h-12 rounded-2xl bg-red-500/10 flex items-center justify-center"><i class="fas fa-circle-xmark text-red-400 text-xl"></i></div><div><h3 class="font-heading text-xl font-bold">Reject Request</h3><p class="text-sm text-[#6B6B78]">The customer will be notified of the decline.</p></div></div>
+            <div class="mb-6"><label class="block text-sm font-medium text-[#b0b0ba] mb-2">Reason for rejection <span class="text-[#E8A838]">*</span></label><textarea id="reject-reason" rows="4" placeholder="Explain why this request cannot be fulfilled..." required></textarea></div>
+            <div class="flex gap-3 justify-end"><button onclick="closeModal()" class="btn-outline px-5 py-2.5 rounded-xl text-sm">Cancel</button><button onclick="doReject('${id}')" class="px-5 py-2.5 rounded-xl text-sm bg-red-500/10 text-red-400 border border-red-500/20 font-semibold hover:bg-red-500/20 transition">Reject Request</button></div>
+        </div>`);
+    }
+
+    /* ===== UPLOAD EDITED MODAL ===== */
+    function openUploadEdited(id) {
+        openModal(`
+        <div class="p-6 sm:p-8">
+            <div class="flex items-center gap-3 mb-6"><div class="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center"><i class="fas fa-upload text-emerald-400 text-xl"></i></div><div><h3 class="font-heading text-xl font-bold">Upload Edited Video</h3><p class="text-sm text-[#6B6B78]">Upload the final edit to deliver to the customer.</p></div></div>
+            <div id="edited-upload-zone" class="upload-zone rounded-2xl p-8 text-center cursor-pointer mb-4" onclick="document.getElementById('edited-video-input').click()">
+                <div id="edited-placeholder"><div class="w-14 h-14 rounded-2xl bg-emerald-500/[0.08] flex items-center justify-center mx-auto mb-3"><i class="fas fa-cloud-arrow-up text-emerald-400 text-xl"></i></div><p class="text-[#F0F0F2] font-medium mb-1">Select the edited video file</p><p class="text-[#6B6B78] text-sm">MP4, MOV, AVI</p></div>
+                <div id="edited-preview" class="hidden"><i class="fas fa-file-video text-emerald-400 text-2xl mb-2"></i><p id="edited-fname" class="text-[#F0F0F2] font-medium"></p><p id="edited-fsize" class="text-[#6B6B78] text-sm"></p></div>
+            </div>
+            <input type="file" id="edited-video-input" accept="video/*" class="hidden" onchange="handleEditedSelect(this)">
+            <div class="flex gap-3 justify-end"><button onclick="closeModal()" class="btn-outline px-5 py-2.5 rounded-xl text-sm">Cancel</button><button onclick="doUploadEdited('${id}')" id="deliver-btn" class="btn-primary px-5 py-2.5 rounded-xl text-sm"><i class="fas fa-check mr-2"></i>Complete & Deliver</button></div>
+        </div>`);
+    }
+
+    /* ===== ACTIONS ===== */
+    function handleSubmit(e) {
+        e.preventDefault();
+        const f = e.target;
+        const vf = f.video.files[0];
+        if (!vf) { toast('Please upload a video file','error'); return; }
+
+        const id = genId();
+        const url = URL.createObjectURL(vf);
+        const req = {
+            id, title:f.title.value.trim(), instructions:f.instructions.value.trim(),
+            references:f.references.value.trim(), music:f.music.value.trim(),
+            captions:f.captions.value.trim(), other:f.other.value.trim(),
+            videoName:vf.name, videoSize:vf.size, videoType:vf.type,
+            submittedBy: S.userProfile ? S.userProfile.email : '',
+            submittedByName: S.userProfile ? S.userProfile.name : 'Anonymous',
+            status:'pending', rejectionReason:'', editedVideoName:'',
+            adminNotes: [],
+            createdAt:new Date().toISOString(), updatedAt:new Date().toISOString(),
+            statusHistory:[{status:'pending',date:new Date().toISOString()}]
+        };
+        S.requests.unshift(req);
+        S.fileStore[id] = { original:url };
+        save();
+        toast('Request submitted successfully!','success');
+        f.reset();
+        clearUpload();
+        S.userTab = 'requests';
+        render();
+    }
+
+    function acceptReq(id) {
+        const r = S.requests.find(x=>x.id===id);
+        if (!r) return;
+        r.status = 'accepted'; r.updatedAt = new Date().toISOString();
+        r.statusHistory.push({status:'accepted',date:new Date().toISOString()});
+        save(); toast('Request accepted','success'); render();
+    }
+
+    function doReject(id) {
+        const reason = document.getElementById('reject-reason')?.value.trim();
+        if (!reason) { toast('Please provide a reason','warning'); return; }
+        const r = S.requests.find(x=>x.id===id);
+        if (!r) return;
+        r.status = 'rejected'; r.rejectionReason = reason; r.updatedAt = new Date().toISOString();
+        r.statusHistory.push({status:'rejected',date:new Date().toISOString()});
+        save(); closeModal(); toast('Request rejected','info'); render();
+    }
+
+    function startEditing(id) {
+        const r = S.requests.find(x=>x.id===id);
+        if (!r) return;
+        r.status = 'editing'; r.updatedAt = new Date().toISOString();
+        r.statusHistory.push({status:'editing',date:new Date().toISOString()});
+        save(); toast('Status updated to Editing','info'); render();
+    }
+
+    let pendingEditedFile = null;
+    function handleEditedSelect(input) {
+        const f = input.files[0];
+        if (!f) return;
+        pendingEditedFile = f;
+        document.getElementById('edited-placeholder').classList.add('hidden');
+        document.getElementById('edited-preview').classList.remove('hidden');
+        document.getElementById('edited-fname').textContent = f.name;
+        document.getElementById('edited-fsize').textContent = fmtSize(f.size);
+    }
+
+    function doUploadEdited(id) {
+        if (!pendingEditedFile) { toast('Please select the edited video file','warning'); return; }
+        const r = S.requests.find(x=>x.id===id);
+        if (!r) return;
+        const url = URL.createObjectURL(pendingEditedFile);
+        if (!S.fileStore[id]) S.fileStore[id] = {};
+        S.fileStore[id].edited = url;
+        r.editedVideoName = pendingEditedFile.name;
+        r.status = 'completed'; r.updatedAt = new Date().toISOString();
+        r.statusHistory.push({status:'completed',date:new Date().toISOString()});
+        pendingEditedFile = null;
+        save(); closeModal(); toast('Edited video delivered to customer!','success'); render();
+    }
+
+    function addNote(id) {
+        const input = document.getElementById('admin-note-input');
+        const msg = input?.value.trim();
+        if (!msg) return;
+        const r = S.requests.find(x=>x.id===id);
+        if (!r) return;
+        if (!r.adminNotes) r.adminNotes = [];
+        r.adminNotes.push({ message:msg, date:new Date().toISOString() });
+        r.updatedAt = new Date().toISOString();
+        save(); toast('Note sent to customer','success');
+        closeModal();
+        setTimeout(() => openDetail(id,'admin'), 200);
+    }
+
+    /* ===== FILE UPLOAD HELPERS ===== */
+    let selectedFile = null;
+
+    function handleFileSelect(input) {
+        const f = input.files[0];
+        if (!f) return;
+        selectedFile = f;
+        document.getElementById('upload-placeholder').classList.add('hidden');
+        document.getElementById('upload-preview').classList.remove('hidden');
+        document.getElementById('upload-fname').textContent = f.name;
+        document.getElementById('upload-fsize').textContent = fmtSize(f.size);
+    }
+
+    function clearUpload() {
+        selectedFile = null;
+        const inp = document.getElementById('video-input');
+        if (inp) inp.value = '';
+        const ph = document.getElementById('upload-placeholder');
+        const pv = document.getElementById('upload-preview');
+        if (ph) ph.classList.remove('hidden');
+        if (pv) pv.classList.add('hidden');
+    }
+
+    function setupUpload() {
+        const zone = document.getElementById('upload-zone');
+        if (!zone) return;
+        zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+        zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+        zone.addEventListener('drop', e => {
+            e.preventDefault(); zone.classList.remove('dragover');
+            const f = e.dataTransfer.files[0];
+            if (f && f.type.startsWith('video/')) {
+                const inp = document.getElementById('video-input');
+                const dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files;
+                handleFileSelect(inp);
+            } else { toast('Please drop a video file','warning'); }
+        });
+    }
+
+    /* ===== ESCAPE HTML ===== */
+    function esc(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+    /* ===== INIT ===== */
+    load();
+
+    if (!S.requests.length && !localStorage.getItem('rfn_editing_hub_seeded')) {
+        localStorage.setItem('rfn_editing_hub_seeded','1');
+        const now = new Date().toISOString();
+        S.requests = [
+            { id:genId(), title:'Summer Travel Vlog', instructions:'Fast-paced montage with smooth transitions, color graded with warm tones. Include drone shots at 0:30 and 1:45.', references:'https://youtube.com/watch?v=example1', music:'Upbeat indie folk, similar to Icelandic artists', captions:'Title card at start: "Summer 2024 — Greek Islands"', other:'Export in 4K 16:9, deliver within 5 days', videoName:'summer-vlog-raw.mp4', videoSize:245000000, videoType:'video/mp4', submittedBy:'traveler@gmail.com', submittedByName:'Alex Rivera', status:'pending', rejectionReason:'', editedVideoName:'', adminNotes:[], createdAt:now, updatedAt:now, statusHistory:[{status:'pending',date:now}] },
+            { id:genId(), title:'Product Launch Promo', instructions:'60-second promo for new headphone launch. Dynamic cuts, product close-ups, lifestyle shots interspersed.', references:'Apple-style product videos', music:'Electronic ambient, no vocals, building intensity', captions:'Brand tagline at end: "Hear the Difference"', other:'Square (1:1) for Instagram, also 16:9 for YouTube', videoName:'headphones-raw.mov', videoSize:89000000, videoType:'video/quicktime', submittedBy:'brand.studio@company.com', submittedByName:'Jordan Chen', status:'editing', rejectionReason:'', editedVideoName:'', adminNotes:[{message:'Can you confirm the brand hex color for the end card?',date:now}], createdAt:new Date(Date.now()-86400000).toISOString(), updatedAt:now, statusHistory:[{status:'pending',date:new Date(Date.now()-86400000).toISOString()},{status:'accepted',date:new Date(Date.now()-43200000).toISOString()},{status:'editing',date:now}] },
+            { id:genId(), title:'Wedding Ceremony Highlights', instructions:'Romantic, cinematic highlight reel. Slow motion for key moments, soft transitions, include vows audio.', references:'https://vimeo.com/example-wedding', music:'Acoustic piano, gentle and emotional', captions:'Names and date at the opening', other:'Deliver in 1080p and 4K, 3-5 minute final cut', videoName:'wedding-ceremony.mp4', videoSize:1200000000, videoType:'video/mp4', submittedBy:'sarah.couple@gmail.com', submittedByName:'Sarah Mitchell', status:'completed', rejectionReason:'', editedVideoName:'wedding-highlights-final.mp4', adminNotes:[{message:'First draft ready for review!',date:new Date(Date.now()-172800000).toISOString()},{message:'Final version uploaded with your requested changes. Enjoy!',date:new Date(Date.now()-86400000).toISOString()}], createdAt:new Date(Date.now()-432000000).toISOString(), updatedAt:new Date(Date.now()-86400000).toISOString(), statusHistory:[{status:'pending',date:new Date(Date.now()-432000000).toISOString()},{status:'accepted',date:new Date(Date.now()-345600000).toISOString()},{status:'editing',date:new Date(Date.now()-259200000).toISOString()},{status:'completed',date:new Date(Date.now()-86400000).toISOString()}] },
+            { id:genId(), title:'Corporate Training Module', instructions:'Clean, professional edit. Add lower thirds for speaker names, chapter markers for each section.', references:'', music:'No music, keep it professional', captions:'Full subtitles required for accessibility compliance', other:'This request does not include the proper release forms.', videoName:'training-raw.avi', videoSize:540000000, videoType:'video/x-msvideo', submittedBy:'hr@corporate.com', submittedByName:'Morgan Blake', status:'rejected', rejectionReason:'Unable to process: release forms and talent consent documents were not provided. Please resubmit with the required paperwork.', editedVideoName:'', adminNotes:[], createdAt:new Date(Date.now()-172800000).toISOString(), updatedAt:new Date(Date.now()-86400000).toISOString(), statusHistory:[{status:'pending',date:new Date(Date.now()-172800000).toISOString()},{status:'rejected',date:new Date(Date.now()-86400000).toISOString()}] },
+            { id:genId(), title:'Fitness Workout Series — Episode 3', instructions:'High energy cuts synced to beat drops. Quick transitions between exercises, timer overlays.', references:'YouTube fitness creators like Pompey and Natacha Oceane', music:'EDM / bass-heavy, 128-140 BPM', captions:'Exercise names and rep counts as on-screen text', other:'9:16 vertical format for TikTok/Reels', videoName:'fitness-ep3-raw.mp4', videoSize:340000000, videoType:'video/mp4', submittedBy:'fitcreator@gmail.com', submittedByName:'Sam Okafor', status:'accepted', rejectionReason:'', editedVideoName:'', adminNotes:[{message:'Love the raw footage! Starting on this today.',date:now}], createdAt:new Date(Date.now()-36000000).toISOString(), updatedAt:now, statusHistory:[{status:'pending',date:new Date(Date.now()-36000000).toISOString()},{status:'accepted',date:now}] },
+        ];
+        save();
+    }
+
+    render();
+    </script>
+</body>
+</html>
